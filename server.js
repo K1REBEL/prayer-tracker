@@ -33,7 +33,7 @@ app.use(express.static(path.join(__dirname, 'public')));
 // CORRECTED API ROUTES FOR USER PROFILES
 // ==========================================
 
-// API: Get logs for a range of dates for a specific user
+// API: Get logs for a specific user (optionally filtered by start/end date range)
 app.get('/api/logs', (req, res) => {
   const { start, end, username } = req.query;
   
@@ -42,8 +42,20 @@ app.get('/api/logs', (req, res) => {
   }
 
   try {
-    const stmt = db.prepare('SELECT * FROM star_logs WHERE username = ? AND log_date BETWEEN ? AND ?');
-    const rows = stmt.all(username, start, end);
+    let rows;
+    if (start && end) {
+      const stmt = db.prepare('SELECT * FROM star_logs WHERE username = ? AND log_date BETWEEN ? AND ? ORDER BY log_date DESC');
+      rows = stmt.all(username, start, end);
+    } else if (start) {
+      const stmt = db.prepare('SELECT * FROM star_logs WHERE username = ? AND log_date >= ? ORDER BY log_date DESC');
+      rows = stmt.all(username, start);
+    } else if (end) {
+      const stmt = db.prepare('SELECT * FROM star_logs WHERE username = ? AND log_date <= ? ORDER BY log_date DESC');
+      rows = stmt.all(username, end);
+    } else {
+      const stmt = db.prepare('SELECT * FROM star_logs WHERE username = ? ORDER BY log_date DESC');
+      rows = stmt.all(username);
+    }
     
     // Return the rows (will naturally be an empty array [] if the user is new!)
     res.json(rows);

@@ -147,6 +147,8 @@
         .star.silver { color: var(--star-silver); filter: drop-shadow(0 0 2px rgba(160,174,192,0.4)); }
         .star.gold { color: var(--star-gold); filter: drop-shadow(0 0 4px rgba(236,201,75,0.5)); }
 
+        .load-more-wrapper { display: flex; justify-content: center; margin: 1.5rem 0 2rem; }
+
         @media (max-width: 580px) {
             .hero-window { flex-direction: column; align-items: flex-start; padding: 1.5rem 1.25rem; gap: 1.5rem; }
             .hero-meta { margin-bottom: 0.25rem; }
@@ -239,26 +241,46 @@
         return Math.ceil((((d - yearStart) / 86400000) + 1) / 7);
     }
 
-    const datesToRender = [];
     const nowTimestamp = new Date();
+    const todayLocal = new Date(nowTimestamp.getFullYear(), nowTimestamp.getMonth(), nowTimestamp.getDate());
+    const DEFAULT_HISTORY_DAYS = 30;
+    const LOAD_MORE_STEP_DAYS = 30;
 
-    for (let i = 0; i < 30; i++) {
-        const d = new Date();
-        d.setDate(nowTimestamp.getDate() - i);
-        const isoStr = d.toLocaleDateString('sv-SE');
-        const monthYear = d.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
-        const weekNum = getWeekNumber(d);
-        let dayName = i === 0 ? 'Today' : i === 1 ? 'Yesterday' : d.toLocaleDateString('en-US', { weekday: 'long' });
+    function formatLocalISO(d) {
+        const year = d.getFullYear();
+        const month = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return `${year}-${month}-${day}`;
+    }
 
-        datesToRender.push({
-            dateStr: isoStr,
-            monthGroup: monthYear,
-            weekGroup: `W${weekNum}`,
-            label: dayName,
-            displayDate: d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
-            defaultCollapse: i >= 14,
-            isToday: i === 0
-        });
+    function parseLocalISO(isoStr) {
+        if (typeof isoStr !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(isoStr)) return null;
+        const [y, m, d] = isoStr.split('-').map(Number);
+        const parsed = new Date(y, m - 1, d);
+        if (parsed.getFullYear() !== y || parsed.getMonth() !== m - 1 || parsed.getDate() !== d) return null;
+        return parsed;
+    }
+
+    function buildDatesToRender(totalDays, baseDate) {
+        const dates = [];
+        for (let i = 0; i < totalDays; i++) {
+            const d = new Date(baseDate.getFullYear(), baseDate.getMonth(), baseDate.getDate() - i);
+            const isoStr = formatLocalISO(d);
+            const monthYear = d.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+            const weekNum = getWeekNumber(d);
+            const dayName = i === 0 ? 'Today' : i === 1 ? 'Yesterday' : d.toLocaleDateString('en-US', { weekday: 'long' });
+
+            dates.push({
+                dateStr: isoStr,
+                monthGroup: monthYear,
+                weekGroup: `W${weekNum}`,
+                label: dayName,
+                displayDate: d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
+                defaultCollapse: i >= 14,
+                isToday: i === 0
+            });
+        }
+        return dates;
     }
 
     function getStoredToggleState(key, defaultValue) {
@@ -289,15 +311,32 @@
     async function initTracker() {
         const grid = document.getElementById('tracker-grid');
         const heroContainer = document.getElementById('hero-today-window');
-        const start = datesToRender[datesToRender.length - 1].dateStr;
-        const end = datesToRender[0].dateStr;
-        const response = await fetch(`/api/logs?username=${encodeURIComponent(currentUsername)}&start=${start}&end=${end}`);
+        const response = await fetch(`/api/logs?username=${encodeURIComponent(currentUsername)}`);
         const logs = await response.json();
         const logMap = {};
-        logs.forEach(log => { logMap[`${log.log_date}-${log.attempt_slot}`] = log.state; });
+
+        const todayIso = formatLocalISO(todayLocal);
+        const utcToday = Date.UTC(todayLocal.getFullYear(), todayLocal.getMonth(), todayLocal.getDate());
+        let earliestDate = null;
+
+        logs.forEach(log => {
+            logMap[`${log.log_date}-${log.attempt_slot}`] = log.state;
+            if (log.log_date <= todayIso) {
+                const parsed = parseLocalISO(log.log_date);
+                if (parsed && (!earliestDate || parsed < earliestDate)) {
+                    earliestDate = parsed;
+                }
+            }
+        });
+
+        let totalDaysToRender = DEFAULT_HISTORY_DAYS;
+        if (earliestDate) {
+            const utcEarliest = Date.UTC(earliestDate.getFullYear(), earliestDate.getMonth(), earliestDate.getDate());
+            const diffDays = Math.round((utcToday - utcEarliest) / 86400000);
+            totalDaysToRender = Math.max(DEFAULT_HISTORY_DAYS, diffDays + 1);
+        }
 
         // --- HERO WINDOW ---
-        const todayData = datesToRender[0];
         heroContainer.innerHTML = `
             <div class="hero-window">
                 <div class="hero-meta">
@@ -315,7 +354,7 @@
             const taskColumn = document.createElement('div');
             taskColumn.className = 'hero-task-column';
             const starEl = document.createElement('span');
-            const currentState = logMap[`${todayData.dateStr}-${slot}`] || 'blank';
+            const currentState = logMap[`${todayIso}-${slot}`] || 'blank';
             starEl.className = `star ${currentState}`;
             
             // Generate clean structural inline graphic markup vectors
@@ -328,15 +367,16 @@
             starEl.addEventListener('click', () => {
                 let currentIndex = STATES.indexOf(STATES.find(s => starEl.classList.contains(s)));
                 let nextState = STATES[(currentIndex + 1) % STATES.length];
+                logMap[`${todayIso}-${slot}`] = nextState;
                 starEl.className = `star ${nextState}`;
                 starEl.innerHTML = generateIconMarkup(currentIconSet, nextState);
                 
-                const linkedTimelineStar = document.getElementById(`timeline-star-${todayData.dateStr}-${slot}`);
+                const linkedTimelineStar = document.getElementById(`timeline-star-${todayIso}-${slot}`);
                 if (linkedTimelineStar) { 
                     linkedTimelineStar.className = `star ${nextState}`; 
                     linkedTimelineStar.innerHTML = generateIconMarkup(currentIconSet, nextState); 
                 }
-                fetch('/api/logs', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username: currentUsername, log_date: todayData.dateStr, attempt_slot: slot, state: nextState }) });
+                fetch('/api/logs', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username: currentUsername, log_date: todayIso, attempt_slot: slot, state: nextState }) });
             });
             taskColumn.appendChild(starEl);
             taskColumn.appendChild(labelEl);
@@ -344,110 +384,133 @@
         }
 
         // --- TIMELINE ---
-        const structure = {};
-        datesToRender.forEach(day => {
-            if (!structure[day.monthGroup]) structure[day.monthGroup] = {};
-            if (!structure[day.monthGroup][day.weekGroup]) structure[day.monthGroup][day.weekGroup] = [];
-            structure[day.monthGroup][day.weekGroup].push(day);
-        });
+        function renderTimeline() {
+            grid.innerHTML = '';
+            toggleRegistry.length = 0;
 
-        Object.keys(structure).forEach(monthName => {
-            const mStorageKey = `bracket-month-${monthName.replace(/\s+/g, '-')}`;
-            const hasPastDaysOnly = Object.values(structure[monthName]).every(w => w.every(d => d.defaultCollapse));
-            const isMonthVisible = getStoredToggleState(mStorageKey, !hasPastDaysOnly);
-            const monthWrapper = document.createElement('div');
-            monthWrapper.className = `month-bracket-wrapper ${!isMonthVisible ? 'month-collapsed' : ''}`;
-            const monthTab = document.createElement('div');
-            monthTab.className = 'month-label-tab';
-            monthTab.innerText = monthName;
-            monthWrapper.appendChild(monthTab);
-            const monthContent = document.createElement('div');
-            monthContent.classList.add('timeline-panel');
-            if (!isMonthVisible) monthContent.classList.add('collapsed-content');
-            monthWrapper.appendChild(monthContent);
-            grid.appendChild(monthWrapper);
+            const datesToRender = buildDatesToRender(totalDaysToRender, todayLocal);
+            const structure = {};
+            datesToRender.forEach(day => {
+                if (!structure[day.monthGroup]) structure[day.monthGroup] = {};
+                if (!structure[day.monthGroup][day.weekGroup]) structure[day.monthGroup][day.weekGroup] = [];
+                structure[day.monthGroup][day.weekGroup].push(day);
+            });
 
-            const setMonthExpansion = (expand) => {
-                if (expand) {
-                    monthContent.classList.remove('collapsed-content');
-                    monthWrapper.classList.remove('month-collapsed');
-                    setStoredToggleState(mStorageKey, true);
-                } else {
-                    monthContent.classList.add('collapsed-content');
-                    monthWrapper.classList.add('month-collapsed');
-                    setStoredToggleState(mStorageKey, false);
-                }
-            };
-            monthTab.addEventListener('click', () => { setMonthExpansion(monthContent.classList.contains('collapsed-content')); updateMasterButtonLabel(); });
-            toggleRegistry.push({ expand: () => setMonthExpansion(true), collapse: () => setMonthExpansion(false) });
+            Object.keys(structure).forEach(monthName => {
+                const mStorageKey = `bracket-month-${monthName.replace(/\s+/g, '-')}`;
+                const hasPastDaysOnly = Object.values(structure[monthName]).every(w => w.every(d => d.defaultCollapse));
+                const isMonthVisible = getStoredToggleState(mStorageKey, !hasPastDaysOnly);
+                const monthWrapper = document.createElement('div');
+                monthWrapper.className = `month-bracket-wrapper ${!isMonthVisible ? 'month-collapsed' : ''}`;
+                const monthTab = document.createElement('div');
+                monthTab.className = 'month-label-tab';
+                monthTab.innerText = monthName;
+                monthWrapper.appendChild(monthTab);
+                const monthContent = document.createElement('div');
+                monthContent.classList.add('timeline-panel');
+                if (!isMonthVisible) monthContent.classList.add('collapsed-content');
+                monthWrapper.appendChild(monthContent);
+                grid.appendChild(monthWrapper);
 
-            Object.keys(structure[monthName]).forEach(weekName => {
-                const wStorageKey = `bracket-week-${monthName.replace(/\s+/g, '-')}-${weekName.replace(/\s+/g, '-')}`;
-                const containsCurrentDays = structure[monthName][weekName].some(d => !d.defaultCollapse);
-                const isWeekVisible = getStoredToggleState(wStorageKey, containsCurrentDays);
-                const weekWrapper = document.createElement('div');
-                weekWrapper.className = `week-bracket-wrapper ${!isWeekVisible ? 'collapsed-bracket' : ''}`;
-                const weekTab = document.createElement('div');
-                weekTab.className = 'week-label-tab';
-                weekTab.innerText = weekName;
-                weekWrapper.appendChild(weekTab);
-                const daysContainer = document.createElement('div');
-                daysContainer.classList.add('timeline-panel');
-                if (!isWeekVisible) daysContainer.classList.add('collapsed-content');
-                weekWrapper.appendChild(daysContainer);
-                monthContent.appendChild(weekWrapper);
-
-                const setWeekExpansion = (expand) => {
+                const setMonthExpansion = (expand) => {
                     if (expand) {
-                        daysContainer.classList.remove('collapsed-content');
-                        weekWrapper.classList.remove('collapsed-bracket');
-                        setStoredToggleState(wStorageKey, true);
+                        monthContent.classList.remove('collapsed-content');
+                        monthWrapper.classList.remove('month-collapsed');
+                        setStoredToggleState(mStorageKey, true);
                     } else {
-                        daysContainer.classList.add('collapsed-content');
-                        weekWrapper.classList.add('collapsed-bracket');
-                        setStoredToggleState(wStorageKey, false);
+                        monthContent.classList.add('collapsed-content');
+                        monthWrapper.classList.add('month-collapsed');
+                        setStoredToggleState(mStorageKey, false);
                     }
                 };
-                weekTab.addEventListener('click', () => { setWeekExpansion(daysContainer.classList.contains('collapsed-content')); updateMasterButtonLabel(); });
-                toggleRegistry.push({ expand: () => setWeekExpansion(true), collapse: () => setWeekExpansion(false) });
+                monthTab.addEventListener('click', () => { setMonthExpansion(monthContent.classList.contains('collapsed-content')); updateMasterButtonLabel(); });
+                toggleRegistry.push({ expand: () => setMonthExpansion(true), collapse: () => setMonthExpansion(false) });
 
-                structure[monthName][weekName].forEach(day => {
-                    const row = document.createElement('div');
-                    row.className = 'day-row';
-                    row.innerHTML = `<div class="day-label">${day.label}<span class="day-date">${day.displayDate}</span></div><div class="stars-container"></div>`;
-                    const starsContainer = row.querySelector('.stars-container');
-                    for (let slot = 1; slot <= 5; slot++) {
-                        const starEl = document.createElement('span');
-                        const currentState = logMap[`${day.dateStr}-${slot}`] || 'blank';
-                        starEl.id = `timeline-star-${day.dateStr}-${slot}`;
-                        starEl.className = `star ${currentState}`;
-                        
-                        // Vector rendering path across background logs framework updates
-                        starEl.innerHTML = generateIconMarkup(currentIconSet, currentState);
-                        
-                        starEl.addEventListener('click', async () => {
-                            let currentIndex = STATES.indexOf(STATES.find(s => starEl.classList.contains(s)));
-                            let nextState = STATES[(currentIndex + 1) % STATES.length];
-                            starEl.className = `star ${nextState}`;
-                            starEl.innerHTML = generateIconMarkup(currentIconSet, nextState);
-                            if(day.isToday) {
-                                const heroStarElement = heroContainer.querySelectorAll('.hero-task-column .star')[slot - 1];
-                                if(heroStarElement) { 
-                                    heroStarElement.className = `star ${nextState}`; 
-                                    heroStarElement.innerHTML = generateIconMarkup(currentIconSet, nextState); 
+                Object.keys(structure[monthName]).forEach(weekName => {
+                    const wStorageKey = `bracket-week-${monthName.replace(/\s+/g, '-')}-${weekName.replace(/\s+/g, '-')}`;
+                    const containsCurrentDays = structure[monthName][weekName].some(d => !d.defaultCollapse);
+                    const isWeekVisible = getStoredToggleState(wStorageKey, containsCurrentDays);
+                    const weekWrapper = document.createElement('div');
+                    weekWrapper.className = `week-bracket-wrapper ${!isWeekVisible ? 'collapsed-bracket' : ''}`;
+                    const weekTab = document.createElement('div');
+                    weekTab.className = 'week-label-tab';
+                    weekTab.innerText = weekName;
+                    weekWrapper.appendChild(weekTab);
+                    const daysContainer = document.createElement('div');
+                    daysContainer.classList.add('timeline-panel');
+                    if (!isWeekVisible) daysContainer.classList.add('collapsed-content');
+                    weekWrapper.appendChild(daysContainer);
+                    monthContent.appendChild(weekWrapper);
+
+                    const setWeekExpansion = (expand) => {
+                        if (expand) {
+                            daysContainer.classList.remove('collapsed-content');
+                            weekWrapper.classList.remove('collapsed-bracket');
+                            setStoredToggleState(wStorageKey, true);
+                        } else {
+                            daysContainer.classList.add('collapsed-content');
+                            weekWrapper.classList.add('collapsed-bracket');
+                            setStoredToggleState(wStorageKey, false);
+                        }
+                    };
+                    weekTab.addEventListener('click', () => { setWeekExpansion(daysContainer.classList.contains('collapsed-content')); updateMasterButtonLabel(); });
+                    toggleRegistry.push({ expand: () => setWeekExpansion(true), collapse: () => setWeekExpansion(false) });
+
+                    structure[monthName][weekName].forEach(day => {
+                        const row = document.createElement('div');
+                        row.className = 'day-row';
+                        row.innerHTML = `<div class="day-label">${day.label}<span class="day-date">${day.displayDate}</span></div><div class="stars-container"></div>`;
+                        const starsContainer = row.querySelector('.stars-container');
+                        for (let slot = 1; slot <= 5; slot++) {
+                            const starEl = document.createElement('span');
+                            const currentState = logMap[`${day.dateStr}-${slot}`] || 'blank';
+                            starEl.id = `timeline-star-${day.dateStr}-${slot}`;
+                            starEl.className = `star ${currentState}`;
+                            
+                            // Vector rendering path across background logs framework updates
+                            starEl.innerHTML = generateIconMarkup(currentIconSet, currentState);
+                            
+                            starEl.addEventListener('click', async () => {
+                                let currentIndex = STATES.indexOf(STATES.find(s => starEl.classList.contains(s)));
+                                let nextState = STATES[(currentIndex + 1) % STATES.length];
+                                logMap[`${day.dateStr}-${slot}`] = nextState;
+                                starEl.className = `star ${nextState}`;
+                                starEl.innerHTML = generateIconMarkup(currentIconSet, nextState);
+                                if (day.isToday) {
+                                    const heroStarElement = heroContainer.querySelectorAll('.hero-task-column .star')[slot - 1];
+                                    if (heroStarElement) { 
+                                        heroStarElement.className = `star ${nextState}`; 
+                                        heroStarElement.innerHTML = generateIconMarkup(currentIconSet, nextState); 
+                                    }
                                 }
-                            }
-                            fetch('/api/logs', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username: currentUsername, log_date: day.dateStr, attempt_slot: slot, state: nextState }) });
-                        });
-                        starsContainer.appendChild(starEl);
-                    }
-                    daysContainer.appendChild(row);
+                                fetch('/api/logs', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username: currentUsername, log_date: day.dateStr, attempt_slot: slot, state: nextState }) });
+                            });
+                            starsContainer.appendChild(starEl);
+                        }
+                        daysContainer.appendChild(row);
+                    });
                 });
             });
-        });
+
+            const loadMoreWrapper = document.createElement('div');
+            loadMoreWrapper.className = 'load-more-wrapper';
+            const loadMoreBtn = document.createElement('button');
+            loadMoreBtn.className = 'control-btn';
+            loadMoreBtn.id = 'load-more-btn';
+            loadMoreBtn.innerText = 'Load Earlier History (+30 Days)';
+            loadMoreBtn.addEventListener('click', () => {
+                totalDaysToRender += LOAD_MORE_STEP_DAYS;
+                renderTimeline();
+            });
+            loadMoreWrapper.appendChild(loadMoreBtn);
+            grid.appendChild(loadMoreWrapper);
+
+            updateMasterButtonLabel();
+        }
+
+        renderTimeline();
 
         // --- MASTER CONTROL ---
-        updateMasterButtonLabel();
         document.getElementById('toggle-all-btn').addEventListener('click', () => {
             const openPanels = document.querySelectorAll('#tracker-grid .timeline-panel:not(.collapsed-content)').length;
             toggleRegistry.forEach(entry => openPanels > 0 ? entry.collapse() : entry.expand());
