@@ -149,19 +149,203 @@
 
         .load-more-wrapper { display: flex; justify-content: center; margin: 1.5rem 0 2rem; }
 
+        .hidden { display: none !important; }
+
+        .profile-banner { cursor: pointer; transition: color 0.2s ease; }
+        .profile-banner:hover { color: var(--text-color); }
+        .profile-banner:hover span { text-decoration: underline; text-underline-offset: 3px; }
+
+        /* --- USERNAME MODAL WINDOW --- */
+        .username-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(18, 18, 20, 0.92);
+            backdrop-filter: blur(6px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1.5rem;
+            box-sizing: border-box;
+            z-index: 100;
+        }
+
+        .username-window {
+            width: 100%;
+            max-width: 420px;
+            background: var(--hero-bg);
+            border-radius: 16px;
+            padding: 2.25rem 2rem;
+            box-sizing: border-box;
+            border: 1px solid rgba(236, 201, 75, 0.18);
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.5), 0 0 18px rgba(236, 201, 75, 0.08);
+            animation: windowPop 0.22s ease-out;
+        }
+
+        @keyframes windowPop {
+            from { opacity: 0; transform: translateY(10px) scale(0.98); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        .username-emblem {
+            width: 48px;
+            height: 48px;
+            border-radius: 12px;
+            background: rgba(236, 201, 75, 0.08);
+            border: 1px solid rgba(236, 201, 75, 0.22);
+            color: var(--star-gold);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 1.25rem;
+            filter: drop-shadow(0 0 4px rgba(236, 201, 75, 0.2));
+        }
+
+        .username-emblem svg { width: 26px; height: 26px; }
+
+        .username-title {
+            font-size: 1.65rem;
+            font-weight: 900;
+            color: var(--text-color);
+            margin: 0 0 0.4rem;
+            line-height: 1.15;
+        }
+
+        .username-subtitle {
+            font-size: 0.9rem;
+            color: var(--text-muted);
+            margin: 0 0 1.75rem;
+            line-height: 1.45;
+        }
+
+        .username-label {
+            display: block;
+            font-size: 0.75rem;
+            font-weight: 700;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 0.5rem;
+        }
+
+        .username-input {
+            width: 100%;
+            box-sizing: border-box;
+            background: var(--bg-color);
+            border: 1px solid var(--bracket-color);
+            color: var(--text-color);
+            border-radius: 10px;
+            padding: 0.85rem 1rem;
+            font-size: 1rem;
+            font-family: inherit;
+            outline: none;
+            transition: border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .username-input::placeholder { color: var(--text-muted); }
+        .username-input:focus {
+            border-color: rgba(236, 201, 75, 0.65);
+            box-shadow: 0 0 0 3px rgba(236, 201, 75, 0.1);
+        }
+
+        .username-error {
+            color: #f87171;
+            font-size: 0.8rem;
+            font-weight: 600;
+            margin: 0.5rem 0 0;
+            min-height: 1.1rem;
+        }
+
+        .username-actions {
+            display: flex;
+            gap: 0.75rem;
+            margin-top: 1rem;
+        }
+
+        .username-submit-btn {
+            flex: 1;
+            box-sizing: border-box;
+            background: rgba(236, 201, 75, 0.14);
+            color: var(--star-gold);
+            border: 1px solid rgba(236, 201, 75, 0.45);
+            border-radius: 10px;
+            padding: 0.85rem 1.25rem;
+            font-size: 0.85rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.75px;
+            cursor: pointer;
+            transition: transform 0.1s ease, background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .username-submit-btn:hover {
+            background: rgba(236, 201, 75, 0.22);
+            border-color: var(--star-gold);
+            box-shadow: 0 0 14px rgba(236, 201, 75, 0.18);
+        }
+
+        .username-submit-btn:active { transform: scale(0.98); }
+
+        .username-cancel-btn {
+            background: transparent;
+            border: 1px solid var(--bracket-color);
+            color: var(--text-color);
+            border-radius: 10px;
+            padding: 0.85rem 1.15rem;
+            font-size: 0.8rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .username-cancel-btn:hover {
+            border-color: var(--bracket-hover);
+            background: rgba(255, 255, 255, 0.04);
+        }
+
         @media (max-width: 580px) {
             .hero-window { flex-direction: column; align-items: flex-start; padding: 1.5rem 1.25rem; gap: 1.5rem; }
             .hero-meta { margin-bottom: 0.25rem; }
             .hero-stars-grid { gap: 0.5rem; }
             .hero-task-column .star { width: 2.2rem; height: 2.2rem; }
             .task-label { font-size: 0.65rem; }
+            .username-window { padding: 1.75rem 1.25rem; }
         }
     </style>
 </head>
 <body>
 
-<div class="container">
-    <div class="profile-banner" id="user-display">Tracker: <span>...</span></div>
+<div class="username-overlay hidden" id="username-modal" role="dialog" aria-modal="true" aria-labelledby="username-modal-title">
+    <div class="username-window">
+        <div class="username-emblem" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3a9 9 0 1 0 9 9 7.5 7.5 0 0 1-9-9z"/></svg>
+        </div>
+        <h1 class="username-title" id="username-modal-title">Prayer Tracker</h1>
+        <p class="username-subtitle" id="username-modal-subtitle">Enter your username to open your personal prayer log.</p>
+        <form id="username-form" novalidate>
+            <label class="username-label" for="username-input">Username</label>
+            <input
+                type="text"
+                id="username-input"
+                class="username-input"
+                placeholder="Enter your username..."
+                autocomplete="username"
+                autocapitalize="none"
+                spellcheck="false"
+                required
+            />
+            <div class="username-error" id="username-error" role="alert"></div>
+            <div class="username-actions">
+                <button type="button" class="username-cancel-btn hidden" id="username-cancel-btn">Cancel</button>
+                <button type="submit" class="username-submit-btn">Continue</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="container hidden" id="app-container">
+    <div class="profile-banner" id="user-display" title="Click to switch user">Tracker: <span>...</span></div>
     <div id="hero-today-window"></div>
     
     <div class="controls-panel">
@@ -179,19 +363,64 @@
 
 <script>
     const urlParams = new URLSearchParams(window.location.search);
-    let currentUsername = urlParams.get('user');
+    let currentUsername = (urlParams.get('user') || '').trim();
 
-    if (!currentUsername) {
-        const promptedName = prompt("Enter your username to access your prayer tracker:");
-        if (promptedName && promptedName.trim().length > 0) {
-            window.location.search = `?user=${encodeURIComponent(promptedName.trim().toLowerCase())}`;
-        } else {
-            document.body.innerHTML = "<h1 style='text-align:center; margin-top:4rem; font-size:1.2rem; color:#ef4444;'>A username is required to view your personal prayer tracker.</h1>";
-            throw new Error("Username authentication omitted.");
-        }
-    } else {
-        document.getElementById('user-display').querySelector('span').innerText = currentUsername;
+    const appContainer = document.getElementById('app-container');
+    const usernameModal = document.getElementById('username-modal');
+    const usernameForm = document.getElementById('username-form');
+    const usernameInput = document.getElementById('username-input');
+    const usernameError = document.getElementById('username-error');
+    const usernameCancelBtn = document.getElementById('username-cancel-btn');
+    const usernameModalSubtitle = document.getElementById('username-modal-subtitle');
+    let canDismissModal = false;
+
+    function openUsernameModal({ allowCancel = false } = {}) {
+        canDismissModal = allowCancel;
+        usernameError.innerText = '';
+        usernameInput.value = allowCancel ? currentUsername : '';
+        usernameCancelBtn.classList.toggle('hidden', !allowCancel);
+        usernameModalSubtitle.innerText = allowCancel
+            ? 'Switch to another profile by entering a username.'
+            : 'Enter your username to open your personal prayer log.';
+        usernameModal.classList.remove('hidden');
+        requestAnimationFrame(() => {
+            usernameInput.focus();
+            if (allowCancel) usernameInput.select();
+        });
     }
+
+    function closeUsernameModal() {
+        if (!canDismissModal) return;
+        usernameModal.classList.add('hidden');
+        usernameError.innerText = '';
+    }
+
+    usernameInput.addEventListener('input', () => {
+        if (usernameError.innerText) usernameError.innerText = '';
+    });
+
+    usernameCancelBtn.addEventListener('click', closeUsernameModal);
+
+    usernameModal.addEventListener('click', (e) => {
+        if (e.target === usernameModal) closeUsernameModal();
+    });
+
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && !usernameModal.classList.contains('hidden')) {
+            closeUsernameModal();
+        }
+    });
+
+    usernameForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const cleaned = usernameInput.value.trim().toLowerCase();
+        if (!cleaned) {
+            usernameError.innerText = 'Please enter a username to continue.';
+            usernameInput.focus();
+            return;
+        }
+        window.location.search = `?user=${encodeURIComponent(cleaned)}`;
+    });
 
     const STATES = ['blank', 'bronze', 'silver', 'gold'];
     
@@ -215,7 +444,7 @@
         }
     };
     
-    let currentIconSet = localStorage.getItem(`${currentUsername}-icon`) || 'star';
+    let currentIconSet = 'star';
     const TASK_LABELS = ["Fajr", "Duhr", "Aasr", "Maghrib", "Ishaa"]; 
     const toggleRegistry = [];
 
@@ -228,8 +457,8 @@
     }
 
     const sel = document.getElementById('icon-selector');
-    sel.value = currentIconSet;
     sel.addEventListener('change', (e) => {
+        if (!currentUsername) return;
         localStorage.setItem(`${currentUsername}-icon`, e.target.value);
         location.reload();
     });
@@ -517,7 +746,21 @@
             updateMasterButtonLabel();
         });
     }
-    initTracker();
+
+    if (!currentUsername) {
+        openUsernameModal({ allowCancel: false });
+    } else {
+        const storedIcon = localStorage.getItem(`${currentUsername}-icon`);
+        currentIconSet = SVG_PATHS[storedIcon] ? storedIcon : 'star';
+        sel.value = currentIconSet;
+
+        const userDisplay = document.getElementById('user-display');
+        userDisplay.querySelector('span').innerText = currentUsername;
+        userDisplay.addEventListener('click', () => openUsernameModal({ allowCancel: true }));
+
+        appContainer.classList.remove('hidden');
+        initTracker();
+    }
 </script>
 </body>
 </html>
