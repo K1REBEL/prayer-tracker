@@ -304,6 +304,45 @@
             background: rgba(255, 255, 255, 0.04);
         }
 
+        .username-footer {
+            margin-top: 1.5rem;
+            padding-top: 1.25rem;
+            border-top: 1px solid rgba(63, 63, 70, 0.55);
+        }
+
+        .username-guide-btn {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            width: 100%;
+            box-sizing: border-box;
+            text-decoration: none;
+            background: transparent;
+            border: 1px solid var(--bracket-color);
+            color: var(--text-color);
+            border-radius: 10px;
+            padding: 0.75rem 1rem;
+            font-size: 0.8rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .username-guide-btn svg {
+            width: 16px;
+            height: 16px;
+            flex-shrink: 0;
+        }
+
+        .username-guide-btn:hover {
+            border-color: rgba(236, 201, 75, 0.55);
+            color: var(--star-gold);
+            background: rgba(236, 201, 75, 0.06);
+        }
+
         @media (max-width: 580px) {
             .hero-window { flex-direction: column; align-items: flex-start; padding: 1.5rem 1.25rem; gap: 1.5rem; }
             .hero-meta { margin-bottom: 0.25rem; }
@@ -341,6 +380,16 @@
                 <button type="submit" class="username-submit-btn">Continue</button>
             </div>
         </form>
+        <div class="username-footer">
+            <a href="/guide.html" class="username-guide-btn" id="how-to-use-btn">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
+                    <line x1="12" y1="17" x2="12.01" y2="17"></line>
+                </svg>
+                How to Use
+            </a>
+        </div>
     </div>
 </div>
 
@@ -372,6 +421,7 @@
     const usernameError = document.getElementById('username-error');
     const usernameCancelBtn = document.getElementById('username-cancel-btn');
     const usernameModalSubtitle = document.getElementById('username-modal-subtitle');
+    const howToUseBtn = document.getElementById('how-to-use-btn');
     let canDismissModal = false;
 
     function openUsernameModal({ allowCancel = false } = {}) {
@@ -379,6 +429,9 @@
         usernameError.innerText = '';
         usernameInput.value = allowCancel ? currentUsername : '';
         usernameCancelBtn.classList.toggle('hidden', !allowCancel);
+        howToUseBtn.href = allowCancel && currentUsername
+            ? `/guide.html?user=${encodeURIComponent(currentUsername)}`
+            : '/guide.html';
         usernameModalSubtitle.innerText = allowCancel
             ? 'Switch to another profile by entering a username.'
             : 'Enter your username to open your personal prayer log.';

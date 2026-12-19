@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>How to Use — Prayer Tracker</title>
+    <style>
+        :root {
+            --bg-color: #121214;
+            --card-bg: #1e1e24;
+            --hero-bg: #23232c;
+            --text-color: #e2e8f0;
+            --text-muted: #94a3b8;
+            --text-dim: #64748b;
+            --bracket-color: #3f3f46;
+            --bracket-hover: #71717a;
+            --star-blank: #334155;
+            --star-bronze: #cd7f32;
+            --star-silver: #a0aec0;
+            --star-gold: #ecc94b;
+            --accent-glow: rgba(236, 201, 75, 0.12);
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 2rem 1rem 3.5rem;
+            display: flex;
+            justify-content: center;
+            overflow-y: auto;
+            line-height: 1.55;
+        }
+
+        .container { width: 100%; max-width: 720px; }
+
+        /* --- TOP BAR --- */
+        .top-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 1.25rem;
+            gap: 1rem;
+        }
+
+        .back-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.45rem;
+            text-decoration: none;
+            background: transparent;
+            border: 1px solid var(--bracket-color);
+            color: var(--text-color);
+            padding: 0.5rem 0.95rem;
+            font-size: 0.78rem;
+            font-weight: 700;
+            border-radius: 8px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            transition: all 0.2s ease;
+        }
+
+        .back-btn svg { width: 15px; height: 15px; }
+
+        .back-btn:hover {
+            border-color: rgba(236, 201, 75, 0.55);
+            color: var(--star-gold);
+            background: rgba(236, 201, 75, 0.06);
+        }
+
+        .guide-tag {
+            font-size: 0.8rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.75px;
+            color: var(--text-dim);
+        }
+
+        /* --- HERO HEADER --- */
+        .guide-hero {
+            background: var(--hero-bg);
+            border-radius: 16px;
+            padding: 2rem;
+            margin-bottom: 2rem;
+            border: 1px solid rgba(236, 201, 75, 0.18);
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.45), 0 0 18px rgba(236, 201, 75, 0.07);
+            display: flex;
+            align-items: flex-start;
+            gap: 1.25rem;
+        }
+
+        .hero-emblem {
+            width: 48px;
+            height: 48px;
+            border-radius: 12px;
+            background: rgba(236, 201, 75, 0.08);
+            border: 1px solid rgba(236, 201, 75, 0.22);
+            color: var(--star-gold);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            filter: drop-shadow(0 0 4px rgba(236, 201, 75, 0.2));
+        }
+
+        .hero-emblem svg { width: 26px; height: 26px; }
+
+        .guide-hero h1 {
+            margin: 0 0 0.45rem;
+            font-size: 1.75rem;
+            font-weight: 900;
+            color: var(--text-color);
+            line-height: 1.15;
+        }
+
+        .guide-hero p {
+            margin: 0;
+            color: var(--text-muted);
+            font-size: 0.95rem;
+        }
+
+        /* --- GUIDE CARDS --- */
+        .guide-section {
+            background: var(--card-bg);
+            border-radius: 14px;
+            padding: 1.65rem 1.75rem;
+            margin-bottom: 1.5rem;
+            border: 1px solid rgba(63, 63, 70, 0.55);
+            box-shadow: 0 8px 16px -4px rgba(0, 0, 0, 0.28);
+        }
+
+        .section-header {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            margin-bottom: 0.85rem;
+        }
+
+        .step-badge {
+            font-size: 0.72rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.75px;
+            color: var(--star-gold);
+            background: rgba(236, 201, 75, 0.1);
+            border: 1px solid rgba(236, 201, 75, 0.3);
+            border-radius: 999px;
+            padding: 0.2rem 0.65rem;
+            flex-shrink: 0;
+        }
+
+        .section-header h2 {
+            margin: 0;
+            font-size: 1.15rem;
+            font-weight: 800;
+            color: var(--text-color);
+        }
+
+        .guide-section p {
+            margin: 0 0 0.9rem;
+            font-size: 0.93rem;
+            color: var(--text-muted);
+        }
+
+        .guide-section p:last-child { margin-bottom: 0; }
+
+        .guide-list {
+            margin: 0 0 1.25rem;
+            padding-left: 1.2rem;
+            color: var(--text-muted);
+            font-size: 0.92rem;
+        }
+
+        .guide-list li { margin-bottom: 0.45rem; }
+        .guide-list li strong { color: var(--text-color); }
+
+        .inline-code {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 0.84rem;
+            color: var(--text-color);
+            background: var(--bg-color);
+            border: 1px solid var(--bracket-color);
+            padding: 0.1rem 0.4rem;
+            border-radius: 5px;
+        }
+
+        /* --- SCREENSHOT FRAMES --- */
+        .screenshot-frame {
+            margin: 1.15rem 0 0;
+            background: var(--bg-color);
+            border: 1px solid var(--bracket-color);
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 12px 24px -8px rgba(0, 0, 0, 0.55);
+        }
+
+        .screenshot-frame img {
+            display: block;
+            width: 100%;
+            height: auto;
+        }
+
+        .screenshot-frame.compact img {
+            max-width: 440px;
+            margin: 0 auto;
+        }
+
+        .screenshot-caption {
+            padding: 0.65rem 1rem;
+            font-size: 0.8rem;
+            color: var(--text-dim);
+            border-top: 1px solid rgba(63, 63, 70, 0.5);
+            background: rgba(18, 18, 20, 0.7);
+            text-align: center;
+        }
+
+        /* --- 4-STATE LEGEND --- */
+        .states-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 0.75rem;
+            margin: 1rem 0 1.15rem;
+        }
+
+        .state-card {
+            background: var(--bg-color);
+            border: 1px solid rgba(63, 63, 70, 0.65);
+            border-radius: 10px;
+            padding: 0.9rem 0.7rem;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.45rem;
+        }
+
+        .state-icon {
+            width: 2rem;
+            height: 2rem;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .state-icon svg { width: 100%; height: 100%; }
+        .state-icon.blank { color: var(--star-blank); }
+        .state-icon.bronze { color: var(--star-bronze); filter: drop-shadow(0 0 2px rgba(205,127,50,0.4)); }
+        .state-icon.silver { color: var(--star-silver); filter: drop-shadow(0 0 2px rgba(160,174,192,0.4)); }
+        .state-icon.gold { color: var(--star-gold); filter: drop-shadow(0 0 4px rgba(236,201,75,0.45)); }
+
+        .state-name {
+            font-size: 0.76rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+            color: var(--text-color);
+        }
+
+        .state-desc {
+            font-size: 0.76rem;
+            color: var(--text-dim);
+            line-height: 1.35;
+        }
+
+        /* --- INTERACTIVE TRY-IT STRIP --- */
+        .try-it-box {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+            background: var(--hero-bg);
+            border: 1px solid rgba(63, 63, 70, 0.75);
+            border-radius: 10px;
+            padding: 0.85rem 1.1rem;
+        }
+
+        .try-it-text {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+        }
+
+        .try-it-text strong { color: var(--text-color); }
+
+        .try-it-control {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.65rem;
+            flex-shrink: 0;
+        }
+
+        .try-star-btn {
+            background: var(--bg-color);
+            border: 1px solid var(--bracket-color);
+            border-radius: 10px;
+            width: 44px;
+            height: 44px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: transform 0.1s ease, border-color 0.2s ease;
+            padding: 0;
+        }
+
+        .try-star-btn:hover { border-color: rgba(236, 201, 75, 0.5); }
+        .try-star-btn:active { transform: scale(0.9); }
+
+        .try-state-label {
+            font-size: 0.78rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+            min-width: 58px;
+            color: var(--text-color);
+        }
+
+        /* --- ICON SHOWCASE --- */
+        .icons-row {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 0.65rem;
+            margin: 0.9rem 0 1.25rem;
+        }
+
+        .icon-chip {
+            background: var(--bg-color);
+            border: 1px solid rgba(63, 63, 70, 0.65);
+            border-radius: 10px;
+            padding: 0.7rem 0.5rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.4rem;
+        }
+
+        .icon-chip svg {
+            width: 24px;
+            height: 24px;
+            color: var(--star-gold);
+        }
+
+        .icon-chip span {
+            font-size: 0.74rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: var(--text-muted);
+        }
+
+        /* --- BOTTOM CTA --- */
+        .bottom-cta {
+            margin-top: 2rem;
+            text-align: center;
+        }
+
+        .primary-link-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            text-decoration: none;
+            background: rgba(236, 201, 75, 0.14);
+            color: var(--star-gold);
+            border: 1px solid rgba(236, 201, 75, 0.45);
+            border-radius: 10px;
+            padding: 0.85rem 1.75rem;
+            font-size: 0.85rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.75px;
+            transition: transform 0.1s ease, background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .primary-link-btn:hover {
+            background: rgba(236, 201, 75, 0.22);
+            border-color: var(--star-gold);
+            box-shadow: 0 0 14px rgba(236, 201, 75, 0.18);
+        }
+
+        .primary-link-btn:active { transform: scale(0.98); }
+
+        @media (max-width: 580px) {
+            body { padding: 1.25rem 0.9rem 2.5rem; }
+            .guide-hero { flex-direction: column; padding: 1.5rem 1.25rem; }
+            .guide-hero h1 { font-size: 1.45rem; }
+            .guide-section { padding: 1.35rem 1.15rem; }
+            .states-grid { grid-template-columns: repeat(2, 1fr); }
+            .icons-row { grid-template-columns: repeat(2, 1fr); }
+            .try-it-box { flex-direction: column; align-items: flex-start; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="top-bar">
+        <a href="/" class="back-btn" id="top-back-btn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="19" y1="12" x2="5" y2="12"></line>
+                <polyline points="12 19 5 12 12 5"></polyline>
+            </svg>
+            Back to Tracker
+        </a>
+        <div class="guide-tag">User Guide</div>
+    </div>
+
+    <header class="guide-hero">
+        <div class="hero-emblem" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3a9 9 0 1 0 9 9 7.5 7.5 0 0 1-9-9z"/></svg>
+        </div>
+        <div>
+            <h1>How to Use Prayer Tracker</h1>
+            <p>Track all five daily prayers with a simple tap, customize your icon style, and review your full history organized by week and month.</p>
+        </div>
+    </header>
+
+    <!-- STEP 1 -->
+    <section class="guide-section">
+        <div class="section-header">
+            <span class="step-badge">Step 1</span>
+            <h2>Open Your Personal Profile</h2>
+        </div>
+        <p>Prayer Tracker keeps each person's log separate using a simple username—no passwords or account registration required.</p>
+        <ul class="guide-list">
+            <li>Enter any username on the landing window and click <strong>Continue</strong> to open your log.</li>
+            <li>Bookmark your personal link (for example, <span class="inline-code">/?user=ali</span>) to jump straight back in next time.</li>
+            <li>To switch profiles later, click <strong>Tracker: &lt;username&gt;</strong> in the top-right corner of the tracker.</li>
+        </ul>
+        <figure class="screenshot-frame compact">
+            <img src="images/guide-landing.png" alt="Prayer Tracker username entry window with Continue and How to Use buttons">
+            <figcaption class="screenshot-caption">The landing window where you enter a username or open this guide.</figcaption>
+        </figure>
+    </section>
+
+    <!-- STEP 2 -->
+    <section class="guide-section">
+        <div class="section-header">
+            <span class="step-badge">Step 2</span>
+            <h2>Log Today's Five Prayers</h2>
+        </div>
+        <p>The <strong>Today</strong> card at the top shows the current date, a live clock, and your five daily prayer slots: <strong>Fajr</strong>, <strong>Duhr</strong>, <strong>Aasr</strong>, <strong>Maghrib</strong>, and <strong>Ishaa</strong>.</p>
+        <ul class="guide-list">
+            <li>Click any prayer icon in the <strong>Today</strong> card—or on any day in the timeline below—to update its status.</li>
+            <li>Changes save automatically in the background and stay in sync between Today's card and the timeline row.</li>
+        </ul>
+        <figure class="screenshot-frame">
+            <img src="images/guide-dashboard.png" alt="Prayer Tracker dashboard showing the Today hero card and recent timeline rows">
+            <figcaption class="screenshot-caption">Today's hero window synced directly with the daily timeline below.</figcaption>
+        </figure>
+    </section>
+
+    <!-- STEP 3 -->
+    <section class="guide-section">
+        <div class="section-header">
+            <span class="step-badge">Step 3</span>
+            <h2>Cycle Through the 4 Prayer States</h2>
+        </div>
+        <p>Each click on a prayer icon cycles it forward through four states so you can track both completion and quality in whatever way fits your routine:</p>
+
+        <div class="states-grid">
+            <div class="state-card">
+                <span class="state-icon blank">
+                    <svg viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>
+                </span>
+                <span class="state-name">Blank</span>
+                <span class="state-desc">Not logged yet</span>
+            </div>
+            <div class="state-card">
+                <span class="state-icon bronze">
+                    <svg viewBox="0 0 24 24"><path fill="currentColor" d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>
+                </span>
+                <span class="state-name">Bronze</span>
+                <span class="state-desc">Completed late / Qada</span>
+            </div>
+            <div class="state-card">
+                <span class="state-icon silver">
+                    <svg viewBox="0 0 24 24"><path fill="currentColor" d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>
+                </span>
+                <span class="state-name">Silver</span>
+                <span class="state-desc">Prayed on time</span>
+            </div>
+            <div class="state-card">
+                <span class="state-icon gold">
+                    <svg viewBox="0 0 24 24"><path fill="currentColor" d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>
+                </span>
+                <span class="state-name">Gold</span>
+                <span class="state-desc">On time / congregation</span>
+            </div>
+        </div>
+
+        <div class="try-it-box">
+            <div class="try-it-text"><strong>Try it out:</strong> Click the star to preview the 4-state cycle.</div>
+            <div class="try-it-control">
+                <button type="button" class="try-star-btn" id="try-star-btn" aria-label="Cycle sample prayer state">
+                    <span class="state-icon blank" id="try-star-icon">
+                        <svg viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>
+                    </span>
+                </button>
+                <span class="try-state-label" id="try-state-label">Blank</span>
+            </div>
+        </div>
+    </section>
+
+    <!-- STEP 4 -->
+    <section class="guide-section">
+        <div class="section-header">
+            <span class="step-badge">Step 4</span>
+            <h2>Customize Icons &amp; Browse History</h2>
+        </div>
+        <p>Personalize how your tracker looks and navigate across months of prayer logs effortlessly:</p>
+
+        <div class="icons-row">
+            <div class="icon-chip">
+                <svg viewBox="0 0 24 24"><path fill="currentColor" d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>
+                <span>Stars</span>
+            </div>
+            <div class="icon-chip">
+                <svg viewBox="0 0 24 24" fill="currentColor"><path d="M2 21h20v1H2zm10-19a1 1 0 0 1 1 1v2.1A5.002 5.002 0 0 0 7 10v6h10v-6a5.002 5.002 0 0 0-6-4.9V3a1 1 0 0 1 1-1zM5 15v7h2v-7zm12 0v7h2v-7zm-7 7v-3a2 2 0 0 1 4 0v3z"/></svg>
+                <span>Mosque</span>
+            </div>
+            <div class="icon-chip">
+                <svg viewBox="0 0 24 24" fill="currentColor"><path d="M2 21h20v1H2zm2-1v-10a8 8 0 0 1 16 0v10zm4 0v-9a4 4 0 0 1 8 0v9z"/></svg>
+                <span>Arch</span>
+            </div>
+            <div class="icon-chip">
+                <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3a9 9 0 1 0 9 9 7.5 7.5 0 0 1-9-9z"/></svg>
+                <span>Crescent</span>
+            </div>
+        </div>
+
+        <ul class="guide-list">
+            <li><strong>Icon Style:</strong> Use the dropdown above the timeline to switch between Stars, Mosque, Arch, or Crescent icons (saved per profile).</li>
+            <li><strong>Collapsible Timeline:</strong> Days are grouped by month and ISO week (<span class="inline-code">W51</span>, <span class="inline-code">W50</span>, etc.). Click any month or week label to expand or collapse it, or use <strong>Expand / Collapse All History</strong>.</li>
+            <li><strong>Full History &amp; Backfilling:</strong> All previously logged months load automatically, and clicking <strong>Load Earlier History (+30 Days)</strong> lets you extend further back anytime.</li>
+        </ul>
+
+        <figure class="screenshot-frame">
+            <img src="images/guide-history.png" alt="Prayer Tracker showing Mosque icons, expanded and collapsed week and month brackets, and the Load Earlier History button">
+            <figcaption class="screenshot-caption">Mosque icons with expanded/collapsed week and month brackets and the Load Earlier History button.</figcaption>
+        </figure>
+    </section>
+
+    <div class="bottom-cta">
+        <a href="/" class="primary-link-btn" id="bottom-back-btn">Go to Prayer Tracker</a>
+    </div>
+</div>
+
+<script>
+    // Preserve active user when returning to tracker if user navigated here while signed in
+    const params = new URLSearchParams(window.location.search);
+    const activeUser = (params.get('user') || '').trim();
+    if (activeUser) {
+        const target = `/?user=${encodeURIComponent(activeUser)}`;
+        document.getElementById('top-back-btn').href = target;
+        document.getElementById('bottom-back-btn').href = target;
+    }
+
+    // Interactive sample star cycle
+    const STATES = ['blank', 'bronze', 'silver', 'gold'];
+    const LABELS = { blank: 'Blank', bronze: 'Bronze', silver: 'Silver', gold: 'Gold' };
+    const STAR_BLANK = '<svg viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>';
+    const STAR_FILL = '<svg viewBox="0 0 24 24"><path fill="currentColor" d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>';
+
+    let sampleIdx = 0;
+    const tryBtn = document.getElementById('try-star-btn');
+    const tryIcon = document.getElementById('try-star-icon');
+    const tryLabel = document.getElementById('try-state-label');
+
+    tryBtn.addEventListener('click', () => {
+        sampleIdx = (sampleIdx + 1) % STATES.length;
+        const next = STATES[sampleIdx];
+        tryIcon.className = `state-icon ${next}`;
+        tryIcon.innerHTML = next === 'blank' ? STAR_BLANK : STAR_FILL;
+        tryLabel.innerText = LABELS[next];
+    });
+</script>
+</body>
+</html>
